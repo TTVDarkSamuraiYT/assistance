@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Legal Status Assistance</title>
+  <meta name="theme-color" content="#0b0c10" />
+  <style>
+    :root {
+      --bg:#0b0c10; --panel:#0f1219; --ink:#e5eef7; --muted:#b6c7e2; --line:#223043; --accent:#3b6ea8;
+      --ok:#1f8a5f; --warn:#c7a84e; --no:#b56464;
+    }
+    html,body { height:100%; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 28px 18px 70px; }
+    .hide { display:none !important; }
+
+    /* Header / Mast */
+    .mast {
+      background: radial-gradient(120% 70% at 50% -30%, rgba(59,110,168,.35), rgba(0,0,0,0)),
+                  linear-gradient(180deg, rgba(59,110,168,.15), rgba(59,110,168,0) 55%);
+      border-bottom: 1px solid var(--line);
+      padding: 22px 0 16px; margin-bottom: 22px;
+    }
+    .brand { display:flex; align-items:center; gap:14px; }
+    .logo {
+      width: 48px; height: 48px; border-radius: 12px; background: var(--panel);
+      border: 1px solid var(--line); display:grid; place-items:center; font-weight:700; letter-spacing:.5px;
+    }
+    .brand h1 { margin:0; font-size: clamp(1.25rem, 2.6vw, 2rem); letter-spacing:.15px; }
+    .sub { margin:6px 0 0; color:var(--muted); font-size:.98rem; }
+
+    /* Chips, layout, cards */
+    .hero { display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin: 6px 0 6px; }
+    .chip { display:inline-flex; gap:8px; align-items:center; padding:6px 10px; border-radius:999px;
+            border:1px solid var(--line); background:#101a2a; color:var(--muted); font-size:.92rem; }
+    .grid { display:grid; grid-template-columns: repeat(12, 1fr); gap:16px; }
+    .col-8 { grid-column: span 8; }
+    .col-4 { grid-column: span 4; }
+    @media (max-width: 900px){ .col-8, .col-4 { grid-column: 1 / -1; } }
+
+    .card { padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+    .card + .card { margin-top: 16px; }
+    h2 { font-size: clamp(1.1rem, 2vw, 1.25rem); margin: 0 0 10px; }
+    h3 { font-size: 1rem; margin: 14px 0 8px; color: var(--muted); }
+    ul { margin: 8px 0 0 20px; }
+    .muted { color: var(--muted); }
+    .small { font-size:.92rem; }
+
+    /* Contact row */
+    .contact-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+      border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 16px; margin: 18px 0 6px; }
+    .badge { font-size: .78rem; color: var(--muted); letter-spacing: .04em; }
+    .contact-right { display:flex; gap:10px; align-items:center; }
+    a.action, button.action {
+      display: inline-block; padding: 11px 16px; border-radius: 10px; text-decoration: none;
+      border: 1px solid #375a7f; color: var(--ink); background:#101a2a; font-weight:600;
+      transition: transform .05s ease-in-out, background .15s ease-in-out, border-color .15s; cursor:pointer;
+    }
+    a.action:hover, button.action:hover { background:#0f1a27; transform: translateY(-1px); border-color: var(--accent); }
+
+    /* Form */
+    .form-grid { display:grid; grid-template-columns: repeat(6, 1fr); gap:12px; }
+    .span-3 { grid-column: span 3; } .span-2 { grid-column: span 2; } .span-6 { grid-column: 1 / -1; }
+    @media (max-width: 720px){ .span-3, .span-2 { grid-column: 1 / -1; } }
+    label { display:block; font-size:.92rem; color:var(--muted); margin-bottom:6px; }
+    input, select, textarea {
+      width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#0f1118; color:var(--ink);
+    }
+    textarea { min-height: 100px; }
+    .help { font-size:.85rem; color:var(--muted); margin-top:6px; }
+    .req::after { content:" *"; color:#d87; }
+
+    /* FAQ accordion */
+    details { border: 1px solid var(--line); border-radius: 10px; background:#0f1118; padding: 10px 12px; }
+    details + details { margin-top: 10px; }
+    summary { cursor: pointer; list-style: none; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    summary::-webkit-details-marker { display:none; }
+    .carat { opacity:.8; transition: transform .2s ease; }
+    details[open] .carat { transform: rotate(90deg); }
+
+    /* Home */
+    .homescreen { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg);
+      padding: 24px; z-index: 10; background-image: radial-gradient(60% 40% at 50% -10%, rgba(59,110,168,.35), rgba(0,0,0,0)); }
+    .home-card { width: min(760px, 94vw); background:var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px;
+      text-align: center; box-shadow: 0 10px 34px rgba(0,0,0,.38); }
+    .home-title { font-size: clamp(1.4rem, 3.5vw, 2.2rem); margin: 0 0 8px; }
+    .home-sub { color:var(--muted); margin: 0 0 22px; }
+    .lang-grid { display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-top: 16px; }
+    .lang-btn { border: 1px solid #2b3f57; border-radius: 12px; padding:16px; background:#101521; cursor:pointer;
+      transition: transform .05s, background .15s, border-color .15s; display:flex; flex-direction:column; gap:6px; align-items:center; }
+    .lang-btn:hover { transform: translateY(-1px); background:#0f1a27; border-color:var(--accent); }
+    .flag { font-size: 1.6rem; }
+  </style>
+</head>
+<body>
+  <!-- Home Screen: always shows first -->
+  <div id="home" class="homescreen">
+    <div class="home-card">
+      <h2 class="home-title">Choose your language / Elige tu idioma</h2>
+      <p class="home-sub">Select a language to continue • Selecciona un idioma para continuar</p>
+      <div class="lang-grid">
+        <button class="lang-btn" data-lang="en" aria-label="English">
+          <div class="flag">🇺🇸</div>
+          <strong>English</strong>
+          <small>Continue in English</small>
+        </button>
+        <button class="lang-btn" data-lang="es" aria-label="Español">
+          <div class="flag">🇪🇸</div>
+          <strong>Español</strong>
+          <small>Continuar en Español</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="wrap hide" id="app" aria-live="polite">
+    <div class="mast">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">LS</div>
+        <div>
+          <h1 id="page-title">Legal Status Assistance</h1>
+          <p class="sub" id="page-sub">Information & simple next steps</p>
+        </div>
+      </div>
+      <div class="hero">
+        <span class="chip"><span>●</span> <span id="chip-1">Free information</span></span>
+        <span class="chip"><span>●</span> <span id="chip-2">Confidential</span></span>
+        <span class="chip"><span>●</span> <span id="chip-3">We are not a law firm</span></span>
+      </div>
+    </div>
+
+    <!-- Contact row -->
+    <div class="contact-row" role="region" aria-label="Contact">
+      <div>
+        <div class="badge" id="contact-badge">CONTACT</div>
+        <div class="small"><span id="org-name">Community Legal Status Assistance</span> • <span class="muted" id="program-type">Online program</span></div>
+        <div id="phone-display" class="small">+1 (000) 000-0000</div>
+      </div>
+      <div class="contact-right">
+        <a id="phone-link" class="action" href="#" rel="nofollow">Text</a>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Main column -->
+      <section class="col-8">
+        <article class="card">
+          <h2 id="about-title">About the program</h2>
+          <p id="body-main" class="small">
+            Text the number for more information on our program to help people obtain legal status.
+          </p>
+        </article>
+
+        <!-- APPLICATION -->
+        <article class="card" id="application">
+          <h2 id="app-title">Application</h2>
+          <form id="apply-form" novalidate>
+            <div class="form-grid">
+              <div class="span-3">
+                <label class="req" id="lbl-name">Full name</label>
+                <input id="name" name="name" autocomplete="name" required />
+              </div>
+              <div class="span-3">
+                <label class="req" id="lbl-dob">Date of birth</label>
+                <input id="dob" name="dob" type="date" required />
+              </div>
+
+              <div class="span-3">
+                <label class="req" id="lbl-gender">Gender</label>
+                <select id="gender" name="gender" required>
+                  <option value="" selected disabled>—</option>
+                  <option>Female</option>
+                  <option>Male</option>
+                  <option>Non-binary</option>
+                  <option>Prefer not to say</option>
+                  <option>Self-describe</option>
+                </select>
+              </div>
+              <div class="span-3">
+                <label id="lbl-sexuality">Sexuality (optional)</label>
+                <select id="sexuality" name="sexuality">
+                  <option value="" selected>Prefer not to say</option>
+                  <option>Straight</option>
+                  <option>Gay</option>
+                  <option>Lesbian</option>
+                  <option>Bisexual</option>
+                  <option>Asexual</option>
+                  <option>Queer</option>
+                  <option>Questioning</option>
+                  <option>Self-describe</option>
+                </select>
+              </div>
+
+              <div class="span-3">
+                <label class="req" id="lbl-email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="email" required />
+              </div>
+              <div class="span-3">
+                <label class="req" id="lbl-phone">Mobile phone</label>
+                <input id="mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" required />
+              </div>
+
+              <div class="span-3">
+                <label class="req" id="lbl-city">Current city</label>
+                <input id="city" name="city" required />
+              </div>
+              <div class="span-3">
+                <label class="req" id="lbl-state">State / Province</label>
+                <input id="state" name="state" required />
+              </div>
+
+              <div class="span-3">
+                <label class="req" id="lbl-country">Country of origin</label>
+                <input id="origin" name="origin" required />
+              </div>
+              <div class="span-3">
+                <label id="lbl-language">Preferred language</label>
+                <select id="prefLang" name="prefLang">
+                  <option>English</option>
+                  <option>Español</option>
+                  <option>Other</option>
+                </select>
+              </div>
+
+              <div class="span-6">
+                <label id="lbl-history">Brief immigration history (optional)</label>
+                <textarea id="history" name="history" placeholder="Example: entry year, any filings, key dates…"></textarea>
+              </div>
+
+              <div class="span-6">
+                <label id="lbl-needs">What do you need help with? (check all that apply)</label>
+                <div class="small" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+                  <label><input type="checkbox" name="needs" value="General information"> General information</label>
+                  <label><input type="checkbox" name="needs" value="Referrals"> Referrals</label>
+                  <label><input type="checkbox" name="needs" value="Document review"> Document review</label>
+                  <label><input type="checkbox" name="needs" value="Understanding options"> Understanding options</label>
+                </div>
+              </div>
+
+              <!-- Anti-bot honeypot (hidden) -->
+              <div style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;">
+                <label>Leave this blank</label>
+                <input id="website" name="website" autocomplete="off"/>
+              </div>
+
+              <div class="span-6">
+                <label class="req"><input type="checkbox" id="consent" required> I consent to share this information for the purpose of receiving program information and referrals. I understand this is not legal advice.</label>
+                <div class="help" id="help-privacy">We only request the minimum info needed to respond. Your info isn’t sold or shared for marketing.</div>
+              </div>
+
+              <div class="span-6" style="display:flex;gap:10px;align-items:center;">
+                <button type="submit" class="action" id="btn-submit">Submit application</button>
+                <span class="muted small" id="submit-note">You can also text us if you have questions.</span>
+              </div>
+
+              <div class="span-6">
+                <div id="submit-status" class="small"></div>
+                <pre id="payload-preview" class="small" style="white-space:pre-wrap;border:1px solid var(--line);border-radius:10px;padding:10px;background:#0f1118;display:none;"></pre>
+              </div>
+            </div>
+          </form>
+        </article>
+
+        <article class="card">
+          <h2 id="privacy-title">Privacy & data use</h2>
+          <ul id="privacy-list">
+            <li>We only request the minimum information needed to respond.</li>
+            <li>Your information is not sold or shared for marketing.</li>
+            <li>Messages may be kept to improve service quality and compliance.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h2 id="faq-title">Frequently asked questions</h2>
+          <details>
+            <summary><span id="faq1-q">Is this legal advice?</span><span class="carat">›</span></summary>
+            <div class="small" id="faq1-a">No. We provide general information and referrals only. For legal advice about your specific situation, speak with a licensed attorney.</div>
+          </details>
+          <details>
+            <summary><span id="faq2-q">Will you handle my application?</span><span class="carat">›</span></summary>
+            <div class="small" id="faq2-a">We do not file applications. When appropriate, we can refer you to organizations or attorneys who can help.</div>
+          </details>
+          <details>
+            <summary><span id="faq3-q">Do I have to pay?</span><span class="carat">›</span></summary>
+            <div class="small" id="faq3-a">Our information is free. External providers may have their own fees.</div>
+          </details>
+          <details>
+            <summary><span id="faq4-q">What languages are supported?</span><span class="carat">›</span></summary>
+            <div class="small" id="faq4-a">English and Spanish are available. Ask if you need other language support.</div>
+          </details>
+        </article>
+      </section>
+
+      <!-- Side column -->
+      <aside class="col-4">
+        <div class="card">
+          <h2 id="contact-hours-title">Contact & hours</h2>
+          <p class="small" id="hours-text"><strong>Hours:</strong> Mon–Fri, 9:00 AM – 5:00 PM (ET)</p>
+          <p class="small muted" id="online-note">All services are provided online via text and digital resources.</p>
+        </div>
+
+        <div class="card">
+          <h2 id="we-do-title">What we do / don’t</h2>
+          <ul class="small" id="wedo-list">
+            <li>✔ Provide general immigration information.</li>
+            <li>✔ Share reputable resources and referrals.</li>
+            <li>✖ Do not offer legal representation or legal advice.</li>
+            <li>✖ Do not guarantee eligibility or outcomes.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="small">
+      <div id="foot-legal">This site provides general information and referrals. It is not legal advice.</div>
+      <div class="lang-switch">
+        <span id="lang-label">Language:</span>
+        <button class="action" id="btn-en" aria-label="Switch to English">EN</button>
+        <button class="action" id="btn-es" aria-label="Cambiar a Español">ES</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // ===== CONFIG =====
+    const DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1432964347889717279/QoHQwSTTxrq4ev-sl2-kDIWyPJ7u3JmV2cOD7kLlbmfE9uXQWRqty_h57vEMfpmQ3CG2";
+    let orgName      = "Community Legal Status Assistance";
+    let contactPhone = "8062072427"; // digits only
+    let defaultMsg   = "";           // optional prefilled SMS body
+
+    // ===== TEXT CONTENT (EN/ES) — truncated to essentials for this step =====
+    const content = {
+      en: {
+        title: "Legal Status Assistance",
+        subtitle: "Information & simple next steps",
+        chips: ["Free information", "Confidential", "We are not a law firm"],
+        contactBadge: "CONTACT", textBtn: "Text", programType: "Online program",
+        aboutTitle: "About the program",
+        bodyMain: "Text the number for more information on our program to help people obtain legal status.",
+        appTitle: "Application",
+        labels: {
+          name:"Full name", dob:"Date of birth", gender:"Gender", sexuality:"Sexuality (optional)",
+          email:"Email", mobile:"Mobile phone", city:"Current city", state:"State / Province",
+          origin:"Country of origin", prefLang:"Preferred language", history:"Brief immigration history (optional)",
+          needs:"What do you need help with? (check all that apply)",
+          consent:"I consent to share this information for the purpose of receiving program information and referrals. I understand this is not legal advice."
+        },
+        requiredMsg: "Please complete required fields.",
+        submitSending: "Submitting…",
+        submitOk: "Submitted. Thank you! We will follow up via email or text.",
+        submitFail: "We couldn’t confirm submission from your browser (likely CORS). The payload is shown below; you can copy it or use a small relay.",
+        langLabel:"Language:",
+        sideContactTitle:"Contact & hours", hoursText:"Hours: Mon–Fri, 9:00 AM – 5:00 PM (ET)",
+        onlineNote:"All services are provided online via text and digital resources.",
+        privacyTitle:"Privacy & data use",
+        privacyList:[
+          "We only request the minimum information needed to respond.",
+          "Your information is not sold or shared for marketing.",
+          "Messages may be kept to improve service quality and compliance."
+        ],
+        faqTitle:"Frequently asked questions",
+        faqs:[
+          ["Is this legal advice?","No. We provide general information and referrals only. For legal advice about your specific situation, speak with a licensed attorney."],
+          ["Will you handle my application?","We do not file applications. When appropriate, we can refer you to organizations or attorneys who can help."],
+          ["Do I have to pay?","Our information is free. External providers may have their own fees."],
+          ["What languages are supported?","English and Spanish are available. Ask if you need other language support."]
+        ],
+      },
+      es: {
+        title: "Asistencia para estatus legal",
+        subtitle: "Información y pasos sencillos",
+        chips: ["Información gratuita","Confidencial","No somos un bufete de abogados"],
+        contactBadge:"CONTACTO", textBtn:"Texto", programType:"Programa en línea",
+        aboutTitle:"Sobre el programa",
+        bodyMain:"Envía un mensaje de texto al número para obtener más información sobre nuestro programa para ayudar a las personas a obtener su estatus legal.",
+        appTitle:"Solicitud",
+        labels: {
+          name:"Nombre completo", dob:"Fecha de nacimiento", gender:"Género", sexuality:"Orientación sexual (opcional)",
+          email:"Correo electrónico", mobile:"Celular", city:"Ciudad actual", state:"Estado / Provincia",
+          origin:"País de origen", prefLang:"Idioma preferido", history:"Breve historial migratorio (opcional)",
+          needs:"¿Con qué necesitas ayuda? (marca todas las opciones que apliquen)",
+          consent:"Autorizo compartir esta información para recibir detalles del programa y referencias. Entiendo que esto no es asesoría legal."
+        },
+        requiredMsg:"Completa los campos obligatorios.",
+        submitSending:"Enviando…",
+        submitOk:"Enviado. ¡Gracias! Te contactaremos por correo o texto.",
+        submitFail:"No pudimos confirmar el envío desde tu navegador (probable CORS). El contenido aparece abajo; puedes copiarlo o usar un pequeño relay.",
+        langLabel:"Idioma:",
+        sideContactTitle:"Contacto y horario", hoursText:"Horario: Lun–Vie, 9:00 AM – 5:00 PM (ET)",
+        onlineNote:"Todos los servicios se brindan en línea mediante texto y recursos digitales.",
+        privacyTitle:"Privacidad y uso de datos",
+        privacyList:[
+          "Solo solicitamos la información mínima necesaria para responder.",
+          "Tu información no se vende ni se comparte para marketing.",
+          "Los mensajes pueden conservarse para mejorar la calidad del servicio y el cumplimiento."
+        ],
+        faqTitle:"Preguntas frecuentes",
+        faqs:[
+          ["¿Esto es asesoría legal?","No. Brindamos información general y referencias. Para asesoría específica, habla con un abogado con licencia."],
+          ["¿Ustedes manejarán mi solicitud?","No presentamos solicitudes. Podemos referirte a organizaciones o abogados que ayuden."],
+          ["¿Debo pagar?","Nuestra información es gratuita. Los proveedores externos pueden tener sus propios costos."],
+          ["¿Qué idiomas ofrecen?","Hay atención en inglés y español. Pregunta si necesitas otro idioma."]
+        ],
+      }
+    };
+
+    // ===== UTIL =====
+    const $ = (id) => document.getElementById(id);
+    const onlyDigits = (str) => (str || "").replace(/[^\d+]/g, "");
+    const formatUS = (digits) => {
+      const d = (digits || "").replace(/\D/g, "");
+      if (d.length === 10) return `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`;
+      if (d.length === 11 && d.startsWith("1")) return `+1 (${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7)}`;
+      return digits || "";
+    };
+    function buildSMSHref(number, message) {
+      const num = onlyDigits(number);
+      if (!message) return `sms:${num}`;
+      const encoded = encodeURIComponent(message.trim());
+      const ua = navigator.userAgent || "";
+      const isiOS = /iPad|iPhone|iPod/i.test(ua);
+      const isAndroid = /Android/i.test(ua);
+      if (isAndroid) return `sms:${num}?body=${encoded}`;
+      if (isiOS)     return `sms:${num}&body=${encoded}`;
+      return `sms:${num}?body=${encoded}`;
+    }
+
+    // ===== RENDER =====
+    let lang = "en";
+    function t() { return content[lang]; }
+
+    function renderStatic() {
+      document.documentElement.setAttribute("lang", lang);
+      $("page-title").textContent = t().title;
+      $("page-sub").textContent   = t().subtitle;
+      $("chip-1").textContent     = t().chips[0];
+      $("chip-2").textContent     = t().chips[1];
+      $("chip-3").textContent     = t().chips[2];
+
+      $("contact-badge").textContent = t().contactBadge;
+      $("program-type").textContent  = t().programType;
+      $("org-name").textContent      = orgName;
+      $("phone-display").textContent = formatUS(contactPhone);
+      const smsHref = buildSMSHref(contactPhone, defaultMsg);
+      $("phone-link").setAttribute("href", smsHref);
+      $("phone-link").textContent = t().textBtn;
+
+      $("about-title").textContent = t().aboutTitle;
+      $("body-main").textContent   = t().bodyMain;
+
+      // Form labels
+      $("app-title").textContent = t().appTitle;
+      $("lbl-name").textContent = t().labels.name;
+      $("lbl-dob").textContent = t().labels.dob;
+      $("lbl-gender").textContent = t().labels.gender;
+      $("lbl-sexuality").textContent = t().labels.sexuality;
+      $("lbl-email").textContent = t().labels.email;
+      $("lbl-phone").textContent = t().labels.mobile;
+      $("lbl-city").textContent = t().labels.city;
+      $("lbl-state").textContent = t().labels.state;
+      $("lbl-country").textContent = t().labels.origin;
+      $("lbl-language").textContent = t().labels.prefLang;
+      $("lbl-history").textContent = t().labels.history;
+      $("lbl-needs").textContent = t().labels.needs;
+      $("help-privacy").textContent = lang==="en"
+        ? "We only request the minimum info needed to respond. Your info isn’t sold or shared for marketing."
+        : "Solo solicitamos la información mínima necesaria. Tu información no se vende ni se comparte para marketing.";
+      $("submit-note").textContent = lang==="en"
+        ? "You can also text us if you have questions."
+        : "También puedes enviarnos un texto si tienes preguntas.";
+
+      // Side & footer
+      $("contact-hours-title").textContent = t().sideContactTitle;
+      $("hours-text").textContent = t().hoursText;
+      $("online-note").textContent = t().onlineNote;
+      $("privacy-title").textContent = t().privacyTitle;
+      setList($("privacy-list"), t().privacyList);
+      $("faq-title").textContent = t().faqTitle;
+      setFaq(document.querySelector("article.card:has(#faq-title)") || $("faq-title").parentElement, t().faqs);
+      $("lang-label").textContent = t().langLabel;
+
+      // Translate gender options if ES
+      if (lang==="es") {
+        // Replace select options text (keeps values as-is)
+        const g = $("gender");
+        const map = {"Female":"Mujer","Male":"Hombre","Non-binary":"No binario","Prefer not to say":"Prefiero no decir","Self-describe":"Autodefinir"};
+        [...g.options].forEach(o => { if (map[o.text]) o.text = map[o.text]; });
+        const s = $("sexuality");
+        const mapS = {"Prefer not to say":"Prefiero no decir","Straight":"Heterosexual","Gay":"Gay","Lesbian":"Lesbiana","Bisexual":"Bisexual","Asexual":"Asexual","Queer":"Queer","Questioning":"En cuestionamiento","Self-describe":"Autodefinir"};
+        [...s.options].forEach(o => { if (mapS[o.text]) o.text = mapS[o.text]; });
+      }
+    }
+
+    function setList(el, items){ el.innerHTML=""; items.forEach(txt=>{ const li=document.createElement("li"); li.textContent=txt; el.appendChild(li); }); }
+    function setFaq(container, faqs){
+      const blocks = container.querySelectorAll("details");
+      blocks.forEach((d,i)=>{ const q=d.querySelector("summary span:first-child"); const a=d.querySelector("div"); const pair = faqs[i]||["",""]; q.textContent=pair[0]; a.textContent=pair[1]; });
+    }
+
+    // ===== FORM HANDLER =====
+    $("apply-form")?.addEventListener("submit", async (e)=>{
+      e.preventDefault();
+      $("submit-status").textContent = "";
+      $("payload-preview").style.display = "none";
+      const fm = new FormData(e.target);
+
+      // Basic validation
+      const requiredIds = ["name","dob","gender","email","mobile","city","state","origin","consent"];
+      for (const id of requiredIds){
+        const el = $(id);
+        if (!el) continue;
+        if (el.type === "checkbox" && !el.checked) { $("submit-status").textContent = t().requiredMsg; return; }
+        if (el.hasAttribute("required") && !el.value) { $("submit-status").textContent = t().requiredMsg; return; }
+      }
+      // Honeypot
+      if (($("website")?.value||"").trim() !== "") { $("submit-status").textContent = "Submission blocked."; return; }
+
+      const needs = [...document.querySelectorAll('input[name="needs"]:checked')].map(cb=>cb.value);
+      const payload = {
+        lang,
+        applicant: {
+          name: fm.get("name") || "",
+          dob: fm.get("dob") || "",
+          gender: fm.get("gender") || "",
+          sexuality: fm.get("sexuality") || "",
+          email: fm.get("email") || "",
+          mobile: fm.get("mobile") || "",
+          city: fm.get("city") || "",
+          state: fm.get("state") || "",
+          origin: fm.get("origin") || "",
+          preferred_language: fm.get("prefLang") || "",
+          history: fm.get("history") || "",
+          needs
+        },
+        contact_number_display: formatUS(contactPhone),
+        program: orgName,
+        timestamp: new Date().toISOString()
+      };
+
+      // Compose Discord message (compact but readable)
+      const lines = [
+        `**New Application (${lang.toUpperCase()})**`,
+        `**Name:** ${payload.applicant.name}`,
+        `**DOB:** ${payload.applicant.dob}`,
+        `**Gender:** ${payload.applicant.gender}`,
+        `**Sexuality:** ${payload.applicant.sexuality || "—"}`,
+        `**Email:** ${payload.applicant.email}`,
+        `**Mobile:** ${payload.applicant.mobile}`,
+        `**City/State:** ${payload.applicant.city}, ${payload.applicant.state}`,
+        `**Origin:** ${payload.applicant.origin}`,
+        `**Preferred Lang:** ${payload.applicant.preferred_language}`,
+        `**Needs:** ${payload.applicant.needs.join(", ") || "—"}`,
+        `**History:** ${payload.applicant.history || "—"}`,
+        `**Contact # (site):** ${payload.contact_number_display}`,
+        `**Program:** ${payload.program}`,
+        `**At:** ${payload.timestamp}`
+      ];
+      const body = { content: lines.join("\n") };
+
+      // Try direct POST to Discord webhook (may fail in browsers due to CORS)
+      $("btn-submit").disabled = true; $("btn-submit").textContent = t().submitSending;
+      try{
+        const res = await fetch(DISCORD_WEBHOOK, {
+          method:"POST",
+          headers:{ "Content-Type":"application/json" },
+          body: JSON.stringify(body),
+        });
+        if (res.ok) {
+          $("submit-status").textContent = t().submitOk;
+          e.target.reset();
+        } else {
+          throw new Error("Discord webhook responded with status " + res.status);
+        }
+      } catch(err){
+        $("submit-status").textContent = t().submitFail + " (" + (err?.message||"") + ")";
+        $("payload-preview").textContent = JSON.stringify(body, null, 2);
+        $("payload-preview").style.display = "block";
+      } finally {
+        $("btn-submit").disabled = false; $("btn-submit").textContent = lang==="en" ? "Submit application" : "Enviar solicitud";
+      }
+    });
+
+    // ===== HOME -> APP =====
+    function showApp(){ $("home").classList.add("hide"); $("app").classList.remove("hide"); renderStatic(); }
+    document.querySelectorAll(".lang-btn").forEach(btn => btn.addEventListener("click", ()=>{
+      lang = btn.dataset.lang || "en";
+      showApp();
+    }));
+
+    $("btn-en").addEventListener("click", ()=>{ lang="en"; renderStatic(); });
+    $("btn-es").addEventListener("click", ()=>{ lang="es"; renderStatic(); });
+
+    // Always start on home
+    window.addEventListener("DOMContentLoaded", ()=>{
+      $("home").classList.remove("hide");
+      $("app").classList.add("hide");
+      $("phone-display").textContent = formatUS(contactPhone);
+      $("phone-link").setAttribute("href", buildSMSHref(contactPhone, defaultMsg));
+    });
+
+    /*
+    ================== OPTIONAL: RELIABLE RELAY (Cloudflare Worker) ==================
+    If the browser blocks the direct POST, deploy this tiny Worker and replace DISCORD_WEBHOOK above
+    with your Worker URL (e.g., https://your-subdomain.workers.dev/webhook).
+
+    export default {
+      async fetch(req) {
+        if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
+        const body = await req.json();
+        const r = await fetch("YOUR_DISCORD_WEBHOOK_URL", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        return new Response(await r.text(), { status: r.status, headers: { "Access-Control-Allow-Origin": "*"}});
+      }
+    }
+    ================================================================================
+    */
+  </script>
+</body>
+</html>
